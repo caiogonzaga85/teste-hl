@@ -1,63 +1,314 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Localização — HLMED</title>
 
   <style>
-    .map {
-      position: relative;
-      width: 100%;
-      height: min(70vh, 700px);
-      border: 1px solid #e4e4e7;
-      border-radius: 1rem;
-      overflow: hidden;
-      box-shadow: 0 8px 20px rgba(16,24,40,.06);
+    /* =========================
+       TEMA LOCAL (claro ↔ escuro) — sincroniza com o parent
+       ========================= */
+    :root{
+      /* fallback (claro) */
+      --brand:#c8142f;           /* vermelho HLMED */
+      --brand-50:#fff3f5;
+      --brand-100:#ffe6ea;
+      --brand-600:#a51127;
+
+      --ink:#222;                /* texto principal */
+      --muted-ink:#555;          /* texto secundário */
+      --surface:#ffffff;         /* cartões */
+      --page:#f3f4f8;            /* fundo */
+
+      --radius:18px;
+      --shadow:0 10px 28px rgba(0,0,0,.08);
+      --shadow-strong:0 16px 42px rgba(0,0,0,.12);
+      --ring:0 0 0 3px rgba(200,20,47,.12);
+      --border-color: rgba(0,0,0,.06);
+
+      /* aliases usados abaixo */
+      --text: var(--ink);
+      --muted: var(--muted-ink);
+      --card: var(--surface);
+      --bg: var(--page);
     }
 
-    .map iframe {
-      position: absolute;
-      inset: 0;
-      width: 100%;
-      height: 100%;
-      border: 0;
+    html.theme-dark{
+      --ink:#e7e7ea;
+      --muted-ink:#b2b7c3;
+      --surface:#171a21;
+      --page:#0f1115;
+
+      --brand:#e23b51;
+      --brand-50:#2a1216;
+      --brand-100:#3a171e;
+      --brand-600:#ff5a6f;
+
+      --shadow:0 10px 28px rgba(0,0,0,.55);
+      --shadow-strong:0 16px 42px rgba(0,0,0,.65);
+      --ring:0 0 0 3px rgba(226,59,81,.24);
+      --border-color: rgba(255,255,255,.10);
+    }
+
+    html.theme-light{
+      /* usa valores do :root (claro) */
+    }
+
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family:system-ui,-apple-system,Segoe UI,Roboto,Helvetica,Arial,"Apple Color Emoji","Segoe UI Emoji";
+      color:var(--text);
+      background:var(--bg);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      line-height:1.6;
+    }
+
+    /* =========================
+       FUNDO + RASURAS + FAIXA HERO (ajustado para dark)
+       ========================= */
+    .site-bg{
+      position:relative; min-height:100dvh; overflow-x:clip;
+      background:
+        radial-gradient(1200px 600px at 85% 8%, color-mix(in srgb, var(--brand) 10%, transparent), transparent 70%),
+        radial-gradient(900px 520px at 8% 88%, color-mix(in srgb, var(--brand) 8%, transparent), transparent 70%),
+        linear-gradient(180deg, color-mix(in srgb, var(--bg) 96%, #000) 0%, var(--bg) 100%);
+    }
+    .site-bg::after{
+      content:""; position:fixed; inset:0; pointer-events:none;
+      mix-blend-mode:multiply; opacity:.06;
+      background-image:url("data:image/svg+xml;utf8,\
+        <svg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'>\
+          <filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='2' stitchTiles='stitch'/></filter>\
+          <rect width='120' height='120' filter='url(%23n)' opacity='0.12'/>\
+        </svg>");
+      background-size:240px 240px;
+    }
+
+    .hero-ribbon{ position:relative; isolation:isolate; padding:28px 0 6px }
+    .hero-ribbon::before{
+      content:""; position:absolute; inset:-140px 0 auto 0; height:340px; z-index:-1;
+      background:
+        radial-gradient(1200px 220px at 20% 30%, color-mix(in srgb, var(--brand) 12%, transparent), transparent 60%),
+        linear-gradient(180deg, transparent 0 40%, color-mix(in srgb, var(--brand) 8%, transparent) 100%);
+      mask:
+        radial-gradient(100% 60% at 0 0, #000 60%, transparent 61%) top left/55% 100% no-repeat,
+        radial-gradient(85% 70% at 100% 0, #000 60%, transparent 61%) top right/60% 100% no-repeat;
+    }
+    .ribbon-wave{
+      position:absolute; inset:auto 0 -1px 0; height:90px;
+      background:center/cover no-repeat url("data:image/svg+xml;utf8,\
+        <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1440 180' preserveAspectRatio='none'>\
+          <defs><linearGradient id='g' x1='0' y1='0' x2='1' y2='0'>\
+            <stop offset='0%' stop-color='%23ffffff'/>\
+            <stop offset='30%' stop-color='%23ffe6ea'/>\
+            <stop offset='100%' stop-color='%23ffffff'/>\
+          </linearGradient></defs>\
+          <path d='M0,120 C220,60 320,160 540,100 C820,10 1040,180 1440,90 L1440,180 L0,180 Z' fill='url(%23g)' opacity='.22'/>\
+        </svg>");
+      filter: saturate(.95); mix-blend-mode: screen; opacity:.45;
+    }
+
+    .rasura{ position:fixed; pointer-events:none; z-index:0; opacity:.16; filter:saturate(1.05); }
+    .rasura--tr{
+      top:-46px; right:-88px; width:min(40vw,560px); height:min(18vw,260px); transform:rotate(-6deg);
+      background:center/cover no-repeat url("data:image/svg+xml;utf8,\
+        <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 380'>\
+          <defs><linearGradient id='rg' x1='0' y1='0' x2='1' y2='1'>\
+            <stop offset='0%' stop-color='%23c8142f' stop-opacity='.95'/>\
+            <stop offset='100%' stop-color='%23c8142f' stop-opacity='.55'/>\
+          </linearGradient></defs>\
+          <path d='M20 120 Q 200 40, 420 100 T 880 120 M0 220 Q 210 140, 450 200 T 900 230' \
+                stroke='url(%23rg)' stroke-width='70' stroke-linecap='round' fill='none'/>\
+        </svg>");
+    }
+    .rasura--bl{
+      left:-70px; bottom:-64px; width:min(44vw,600px); height:min(18vw,240px); transform:rotate(5deg);
+      background:center/cover no-repeat url("data:image/svg+xml;utf8,\
+        <svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 900 340'>\
+          <defs><linearGradient id='rg2' x1='0' y1='0' x2='1' y2='1'>\
+            <stop offset='0%' stop-color='%23c8142f' stop-opacity='.85'/>\
+            <stop offset='100%' stop-color='%23c8142f' stop-opacity='.45'/>\
+          </linearGradient></defs>\
+          <path d='M10 160 Q 260 60, 520 150 T 880 180' \
+                stroke='url(%23rg2)' stroke-width='64' stroke-linecap='round' fill='none'/>\
+        </svg>");
+    }
+    @media (max-width:900px){
+      .rasura{opacity:.12}
+      .rasura--tr{right:-120px; top:-70px; width:62vw; height:26vw}
+      .rasura--bl{left:-120px; bottom:-80px; width:64vw; height:24vw}
+    }
+
+    /* =========================
+       Conteúdo
+       ========================= */
+    .embed{ padding:12px 24px 36px; position:relative; z-index:1 }
+
+    .location-card{
+      background:var(--card);
+      max-width:1000px;
+      margin:36px auto;
+      padding:32px 40px;
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      border:1px solid var(--border-color);
+      transition: box-shadow .18s ease, transform .18s ease;
+    }
+    .location-card:hover{ box-shadow:var(--shadow-strong) }
+
+    .location-title{
+      display:flex; align-items:center; gap:10px;
+      margin:0 0 14px 0; font-size:28px; font-weight:800; letter-spacing:.2px;
+      color: var(--text);
+    }
+    .location-title .pin{
+      display:inline-grid; place-items:center;
+      width:28px; height:28px; border-radius:10px;
+      background: color-mix(in srgb, var(--brand-100) 65%, var(--card));
+      color:var(--brand); font-size:16px;
+      box-shadow: 0 0 0 6px color-mix(in srgb, var(--brand) 18%, transparent);
+    }
+
+    .location-address{
+      margin:0 0 18px 0; color:var(--muted); font-size:17px; line-height:1.6;
+    }
+    .location-address .cep{ color: color-mix(in srgb, var(--muted) 70%, transparent) }
+
+    .location-actions{
+      display:flex; flex-wrap:wrap; gap:12px; margin:0 0 22px 0;
+    }
+    .btn{
+      display:inline-block; padding:10px 16px; border-radius:12px;
+      font-weight:800; font-size:15px; text-decoration:none; line-height:1;
+      transition:.18s ease; user-select:none; border:2px solid transparent;
+    }
+    .btn-outline{
+      border-color:var(--brand); color:var(--brand); background:var(--card);
+    }
+    .btn-outline:hover{ background: color-mix(in srgb, var(--brand) 12%, transparent) }
+    .btn-primary{
+      background:var(--brand); color:#fff; border-color:var(--brand);
+      box-shadow: 0 8px 20px color-mix(in srgb, var(--brand) 28%, transparent);
+    }
+    .btn-primary:hover{ filter:brightness(.94) }
+
+    .map-wrap{
+      border-radius:16px; overflow:hidden;
+      box-shadow:0 6px 26px rgba(0,0,0,.18);
+      background: color-mix(in srgb, var(--card) 85%, var(--bg));
+      border:1px solid var(--border-color);
+    }
+    .map-embed{ width:100%; height:440px; border:0; display:block; }
+
+    .location-bottom{ margin-top:16px }
+
+    /* Reveal suave */
+    .reveal{ opacity:0; transform:translateY(14px); transition:opacity .45s ease, transform .45s ease }
+    .reveal.in{ opacity:1; transform:translateY(0) }
+
+    /* Responsivo */
+    @media (max-width:760px){
+      .location-card{ padding:24px }
+      .location-title{ font-size:24px }
+      .map-embed{ height:360px }
+      .btn{ width:100%; text-align:center }
     }
   </style>
 </head>
 
-<body class="embedded">
-  <main class="embed">
-    <div class="card">
+<body>
+  <div class="site-bg">
+    <!-- Rasuras decorativas -->
+    <b class="rasura rasura--tr" aria-hidden="true"></b>
+    <b class="rasura rasura--bl" aria-hidden="true"></b>
 
-      <h3> <img class="ic" src="assets/icons/pin.svg"> Localização</h3>
+    <!-- Faixa hero sutil -->
+    <header class="hero-ribbon" aria-hidden="true">
+      <div class="ribbon-wave"></div>
+    </header>
 
-      <p>
-        <img class="ic" src="assets/icons/building.svg" alt="Endereço"> Alameda Salvador Shopping, 1057 — Torre América, Conj. 210,
-        Salvador/BA — CEP 41820‑790
-      </p>
+    <main class="embed">
+      <section class="location-card reveal" aria-labelledby="titulo-localizacao">
+        <h2 id="titulo-localizacao" class="location-title">
+          <span class="pin">📍</span> Localização
+        </h2>
 
-      <div class="map" role="region" aria-label="Mapa com a localização da HLMED">
-        <iframe
-          src="https://www.google.com/maps?q=Alameda%20Salvador%20Shopping%2C%201057%20%7C%20Torre%20Am%C3%A9rica%20Conj.%20210%2C%20Salvador%2C%20Bahia%2C%20Brazil%2041820-790&output=embed"
-          loading="lazy"
-          allowfullscreen
-          referrerpolicy="no-referrer-when-downgrade">
-        </iframe>
-      </div>
+        <p class="location-address">
+          Alameda Salvador Shopping, 1057 — Torre América, Conj. 210, Salvador/BA
+          <br><span class="cep">CEP 41820‑790</span>
+        </p>
 
-      <p>
-        <a
-          class="btn btn--outline"
-          target="_blank"
-          rel="noopener"
-          href="https://www.google.com/maps/search/?api=1&query=Alameda%20Salvador%20Shopping%201057%20Torre%20Am%C3%A9rica%20Conj%20210%20Salvador%20Bahia%20Brazil%2041820-790">
-          Abrir no Google Maps
-        </a>
-      </p>
+        <div class="location-actions">
+          <a class="btn btn-outline"
+             href="https://maps.apple.com/place?place-id=I55F468E9071BDDBD&address=Avenida+Lu%C3%ADs+Viana+Filho%2C+Caminho+das+Arvores%2C+Salvador+-+BA%2C+41820-021%2C+Brasil&coordinate=-12.975986%2C-38.456369&name=Salvador+Shopping+Business+-+Torre+Europa&_provider=9902"
+             target="_blank" rel="noopener noreferrer">
+            Abrir no Maps
+          </a>
 
-    </div>
-  </main>
+          <a class="btn btn-primary"
+             href="https://www.google.com/maps/dir/?api=1&destination=Alameda%20Salvador%20Shopping%2C%201057%20-%20Torre%20Am%C3%A9rica%2C%20Conj.%20210%2C%20Salvador%2FBA%20-%20CEP%2041820-790"
+             target="_blank" rel="noopener noreferrer">
+            Abrir no Google Maps
+          </a>
+        </div>
+
+        <div class="map-wrap" role="group" aria-label="Mapa com a localização da HLMED">
+          <iframe
+            class="map-embed"
+            loading="lazy"
+            referrerpolicy="no-referrer-when-downgrade"
+            src="https://www.google.com/maps/embed?pb=!1m18!1m12!1m3!1d15870.12747221635!2d-38.46248705!3d-12.9844787!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!3m3!1m2!1s0x7160397a6df016f%3A0x6ce2493dfa07de3a!2sSalvador%20Shopping!5e0!3m2!1spt-BR!2sBR!4v1700000000000"
+            allowfullscreen
+            aria-label="Mapa do Google com a localização">
+          </iframe>
+        </div>
+
+        <p class="location-bottom" style="color:var(--muted);">
+          Estacionamento no shopping. Recepção na Torre América, conjunto 210.
+        </p>
+      </section>
+    </main>
+  </div>
+
+  <!-- Reveal on scroll + Sync Tema -->
+  <script>
+    // Reveal suave
+    (function () {
+      const els = document.querySelectorAll('.reveal');
+      const obs = new IntersectionObserver((entries) => {
+        entries.forEach((en) => {
+          if (en.isIntersecting) {
+            en.target.classList.add('in');
+            obs.unobserve(en.target);
+          }
+        });
+      }, { threshold: .16 });
+      els.forEach(el => obs.observe(el));
+    })();
+
+    // Sincroniza tema com o <html> do index (fora do iframe)
+    (function(){
+      try{
+        const childHtml  = document.documentElement;
+        const parentHtml = window.top?.document?.documentElement;
+        function applyFromParent(){
+          if(!parentHtml) return;
+          const dark  = parentHtml.classList.contains('theme-dark');
+          const light = parentHtml.classList.contains('theme-light');
+          childHtml.classList.remove('theme-dark','theme-light');
+          if(dark)  childHtml.classList.add('theme-dark');
+          if(light) childHtml.classList.add('theme-light');
+        }
+        applyFromParent();
+        if(parentHtml){
+          const mo = new MutationObserver(applyFromParent);
+          mo.observe(parentHtml, { attributes:true, attributeFilter:['class'] });
+        }
+      }catch(e){ /* cross-domain: ignora, fica no tema local */ }
+    })();
+  </script>
 </body>
 </html>

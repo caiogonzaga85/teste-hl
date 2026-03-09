@@ -43,3 +43,31 @@
   frame.addEventListener('load', onFrameLoad);
   window.addEventListener('resize', ()=> setIndicator(document.querySelector('.nav__btn.active')));
 })();
+
+// ===== Dark Mode: apenas 2 estados (light x dark) =====
+(function(){
+  const STORAGE_KEY = 'hlmed-theme'; // 'light' | 'dark'
+  const htmlEl = document.documentElement;
+
+  function applyTheme(theme){
+    htmlEl.classList.remove('theme-light','theme-dark');
+    htmlEl.classList.add(theme === 'dark' ? 'theme-dark' : 'theme-light');
+    // acessibilidade do botão (se existir)
+    const btn = document.querySelector('.theme-toggle');
+    if(btn) btn.setAttribute('aria-pressed', theme === 'dark' ? 'true' : 'false');
+  }
+
+  // Inicial: usa salvo; se não houver, decide pelo sistema (prefers-color-scheme)
+  const systemPrefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+  const saved = localStorage.getItem(STORAGE_KEY);
+  const initial = (saved === 'dark' || saved === 'light') ? saved : (systemPrefersDark ? 'dark' : 'light');
+  applyTheme(initial);
+
+  // Expor para o botão no header
+  window.toggleTheme = function(){
+    const isDark = htmlEl.classList.contains('theme-dark');
+    const next = isDark ? 'light' : 'dark';
+    localStorage.setItem(STORAGE_KEY, next);
+    applyTheme(next);
+  };
+})();

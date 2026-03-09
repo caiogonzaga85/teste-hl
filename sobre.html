@@ -1,68 +1,304 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Sobre nós — HLMED</title>
+
+  <style>
+    /* =========================
+       TEMA LOCAL (mapeia claro/escuro)
+       ========================= */
+    :root{
+      /* fallback (claro) */
+      --brand:#c8142f;
+      --brand-50:#fff3f5;
+      --brand-100:#ffe6ea;
+      --brand-600:#a51127;
+
+      --ink:#23262d;
+      --muted-ink:#5f6470;
+      --surface:#ffffff;          /* cartões */
+      --page:#ffffff;             /* fundo */
+
+      --radius:16px;
+      --shadow:0 12px 30px rgba(0,0,0,.07);
+      --gap:18px;
+
+      /* mapeamento usado no CSS da página */
+      --text: var(--ink);
+      --muted: var(--muted-ink);
+      --bg: var(--page);
+    }
+
+    /* Forçar modo escuro neste documento (sincronizado com o parent) */
+    html.theme-dark{
+      --ink:#e7e7ea;
+      --muted-ink:#b2b7c3;
+      --surface:#171a21;
+      --page:#0f1115;
+
+      --brand:#e23b51;
+      --brand-50:#2a1216;
+      --brand-100:#3a171e;
+      --brand-600:#ff5a6f;
+
+      --shadow:0 12px 30px rgba(0,0,0,.55);
+    }
+
+    html.theme-light{
+      --ink:#23262d;
+      --muted-ink:#5f6470;
+      --surface:#ffffff;
+      --page:#ffffff;
+
+      --brand:#c8142f;
+      --brand-50:#fff3f5;
+      --brand-100:#ffe6ea;
+      --brand-600:#a51127;
+
+      --shadow:0 12px 30px rgba(0,0,0,.07);
+    }
+
+    /* =========================
+       Base
+       ========================= */
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      background:var(--bg);
+      color:var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      line-height:1.6;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+
+    /* ===== Cantos vermelhos (apenas bordas) ===== */
+    body::before,
+    body::after{
+      content:"";
+      position:fixed; inset:0; pointer-events:none; z-index:-1;
+    }
+    /* ajuste de opacidade para dark */
+    body::before{
+      background:
+        radial-gradient(520px 320px at 0% 0%,
+          color-mix(in srgb, var(--brand) 18%, transparent) 0%,
+          color-mix(in srgb, var(--brand) 10%, transparent) 32%,
+          color-mix(in srgb, var(--brand) 6%, transparent) 58%,
+          transparent 75%);
+    }
+    body::after{
+      background:
+        radial-gradient(640px 360px at 100% 100%,
+          color-mix(in srgb, var(--brand) 18%, transparent) 0%,
+          color-mix(in srgb, var(--brand) 10%, transparent) 34%,
+          color-mix(in srgb, var(--brand) 6%, transparent) 56%,
+          transparent 78%);
+    }
+
+    /* ===== Wrapper / Títulos ===== */
+    .wrap{
+      max-width: 1140px;
+      margin: 40px auto;
+      padding: 0 22px 40px;
+    }
+
+    .section-title{
+      display:flex; align-items:center; gap:12px;
+      width:fit-content;
+      font-size:26px; font-weight:800; letter-spacing:.2px;
+      margin: 0 0 16px;
+      padding:8px 12px;
+      border-radius:999px;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--brand-50) 70%, transparent), var(--surface));
+      border: 1px solid color-mix(in srgb, var(--brand) 22%, transparent);
+      color: var(--text);
+    }
+    .section-title .dot{
+      width:12px; height:12px; border-radius:50%;
+      background: linear-gradient(180deg,var(--brand),var(--brand-600));
+      box-shadow:0 0 0 8px color-mix(in srgb, var(--brand) 22%, transparent);
+    }
+
+    /* ===== Subtítulo com logomarca pequena à esquerda ===== */
+    .section-subtitle{
+      margin:0 0 18px; color:var(--muted); font-size:15.5px;
+      padding-left:4px; border-left:4px solid color-mix(in srgb, var(--brand) 28%, transparent);
+    }
+    .subtitle-with-logo{
+      display:flex; align-items:center; gap:10px;
+      padding-left:0; border-left:none; margin-top:2px;
+    }
+    .subtitle-logo{
+      width:22px; height:22px; object-fit:contain;
+      border-radius:4px;
+      box-shadow: 0 1px 2px rgba(0,0,0,.08);
+      flex: 0 0 auto;
+      background: var(--surface);
+    }
+    .subtitle-text{ color:var(--muted); font-size:15.5px; line-height:1.5; }
+
+    /* ===== Grid de 2 cards ===== */
+    .about-grid{
+      display:grid;
+      grid-template-columns: 1fr;
+      gap: var(--gap);
+    }
+    @media (min-width: 900px){
+      .about-grid{ grid-template-columns: repeat(2, 1fr); }
+    }
+
+    .about-card{
+      background:var(--surface);
+      border-radius: var(--radius);
+      box-shadow: var(--shadow);
+      padding: 22px 24px;
+      position: relative;
+      overflow: hidden;
+      transition: transform .18s ease, box-shadow .18s ease;
+      border: 1px solid color-mix(in srgb, var(--text) 6%, transparent);
+    }
+    .about-card:hover{
+      transform: translateY(-2px);
+      box-shadow: 0 16px 40px rgba(0,0,0,.18);
+    }
+    .about-card::before{
+      content:"";
+      position:absolute; left:0; right:0; top:0; height:8px;
+      background: linear-gradient(90deg, var(--brand), var(--brand-100));
+    }
+
+    .card-title{
+      font-size:20px; font-weight:800; margin: 0 0 10px;
+      display:flex; align-items:center; gap:10px;
+      color: var(--text);
+    }
+    .card-title .seed{
+      width:10px; height:10px; border-radius:50%;
+      background: var(--brand);
+      box-shadow:0 0 0 6px color-mix(in srgb, var(--brand) 18%, transparent);
+    }
+
+    .lead{ font-size:16.5px; color: color-mix(in srgb, var(--text) 85%, var(--muted)); margin: 2px 0 12px; }
+    p{ margin: 0 0 12px; color: var(--muted); font-size: 15.5px; }
+
+    .highlight{
+      border-left:4px solid var(--brand);
+      background: color-mix(in srgb, var(--brand-50) 65%, var(--surface));
+      color: color-mix(in srgb, var(--text) 85%, var(--muted));
+      border-radius:8px;
+      padding:12px 14px;
+      margin:14px 0 2px;
+      font-size:15.5px;
+      font-weight:600;
+    }
+  </style>
 </head>
+<body>
 
-<body class="embedded">
-  <main class="embed">
-    <div class="card">
-      <h3>Sobre nós</h3>
+  <main class="wrap">
+    <h2 class="section-title"><span class="dot"></span> Sobre nós</h2>
 
-      <p>
-        A HL MED foi fundada em 2011 com o propósito de levar ao mercado de saúde
-        soluções realmente confiáveis, eficientes e alinhadas às necessidades de
-        profissionais, instituições e pacientes. Desde o início, a empresa estabeleceu
-        como missão oferecer materiais de uso médico, hospitalar e cirúrgico que unissem
-        qualidade, tecnologia avançada, segurança, rastreabilidade e durabilidade,
-        garantindo o melhor desempenho em ambientes clínicos e hospitalares.
-        Ao longo de sua trajetória, a HL MED consolidou presença nos estados da Bahia,
-        Sergipe e Alagoas, com um plano contínuo e estruturado de expansão para outros
-        estados da região Nordeste.
-      </p>
+    <!-- Subtítulo com logo pequena à esquerda -->
+    <p class="section-subtitle subtitle-with-logo">
+      <img
+        src="assets/img/logo.png"
+        alt="Logomarca HLMED"
+        class="subtitle-logo"
+        width="22" height="22"
+        loading="lazy"
+        decoding="async"
+      />
+      <span class="subtitle-text">Conheça a HLMED e o que nos move.</span>
+    </p>
 
-      <p>
-        Esse crescimento é sustentado por uma cultura corporativa baseada em ética,
-        responsabilidade, transparência e compromisso com resultados, valores que
-        norteiam cada decisão estratégica e cada relação construída.
-        Com o passar dos anos, a empresa firmou parcerias sólidas com fabricantes
-        nacionais e internacionais, representantes de marcas reconhecidas mundialmente.
-        Isso permitiu ampliar o portfólio e garantir acesso a produtos de alta
-        confiabilidade, desempenho superior e certificações rigorosas. Esse padrão de
-        excelência reforça a posição da HL MED como distribuidora de soluções de ponta,
-        capaz de atender desde hospitais de grande porte até clínicas, laboratórios e
-        serviços de home care.
-      </p>
+    <section class="about-grid">
 
-      <p>
-        Esse reconhecimento, conquistado através de muito trabalho e relacionamento
-        próximo com os clientes, demonstra que a HL MED está no caminho certo, agregando
-        valor real aos negócios das instituições que atende e contribuindo para a
-        melhoria contínua da assistência à saúde. Entender profundamente as necessidades
-        de cada cliente, oferecer suporte especializado e manter uma operação logística
-        eficiente são pilares que tornam a empresa uma referência no setor.
-      </p>
+      <!-- CARD 1 -->
+      <article class="about-card">
+        <h3 class="card-title"><span class="seed"></span> Quem somos</h3>
+        <p class="lead">
+          A HLMED foi fundada em 2011 com o propósito de levar ao mercado de saúde soluções
+          confiáveis, eficientes e alinhadas às necessidades de profissionais, instituições e pacientes.
+        </p>
+        <p>
+          Desde o início, a empresa estabeleceu como missão oferecer materiais de uso médico,
+          hospitalar e cirúrgico que unissem qualidade, tecnologia avançada, segurança,
+          rastreabilidade e durabilidade, garantindo o melhor desempenho em ambientes clínicos e hospitalares.
+        </p>
+        <p>
+          Ao longo de sua trajetória, a HLMED consolidou presença nos estados da Bahia, Sergipe e Alagoas,
+          com um plano contínuo e estruturado de expansão para outros estados da região Nordeste.
+        </p>
+        <p>
+          Esse crescimento é sustentado por uma cultura corporativa baseada em ética, responsabilidade,
+          transparência e compromisso com resultados, valores que norteiam cada decisão estratégica e cada relação construída.
+        </p>
+      </article>
 
-      <p>
-        Convidamos você a conhecer melhor a HL MED e fazer parte de uma história que
-        continua crescendo de maneira consistente e responsável. Aqui, você encontra
-        tudo o que seu hospital, clínica ou serviço de home care precisa em produtos
-        médico-hospitalares: desde itens essenciais do dia a dia até dispositivos
-        avançados, sempre com o compromisso de oferecer qualidade, confiabilidade e
-        atendimento de excelência.
-      </p>
+      <!-- CARD 2 -->
+      <article class="about-card">
+        <h3 class="card-title"><span class="seed"></span> Propósito e compromisso</h3>
+        <p>
+          Com o passar dos anos, a HLMED firmou parcerias sólidas com fabricantes nacionais e internacionais,
+          representantes de marcas reconhecidas mundialmente. Isso permitiu ampliar o portfólio e garantir acesso
+          a produtos de alta confiabilidade, desempenho superior e certificações rigorosas.
+        </p>
+        <p>
+          Esse reconhecimento, conquistado com muito trabalho e relacionamento próximo com os clientes,
+          demonstra que a HLMED agrega valor real aos negócios das instituições que atende e contribui para a
+          melhoria contínua da assistência à saúde.
+        </p>
+        <p>
+          Entender profundamente as necessidades de cada cliente, oferecer suporte especializado
+          e manter uma operação logística eficiente são pilares que tornam a empresa uma referência no setor.
+        </p>
+        <div class="highlight">
+          Nosso foco é simples: entregar soluções que tornem o ambiente de saúde mais seguro, eficiente
+          e preparado para cuidar de vidas.
+        </div>
+        <p>
+          Convidamos você a conhecer melhor a HLMED e fazer parte de uma história que continua crescendo
+          de maneira consistente e responsável. Aqui você encontra tudo o que seu hospital, clínica ou
+          serviço de home care precisa — dos itens essenciais aos dispositivos avançados — sempre com
+          qualidade, confiabilidade e atendimento de excelência.
+        </p>
+        <p>
+          A HLMED acredita que saúde é coisa séria, e que cada detalhe faz diferença. Trabalhamos para ser
+          mais do que uma distribuidora: buscamos ser parceira estratégica, comprometida com a evolução do setor
+          e com o cuidado que chega até o paciente.
+        </p>
+      </article>
 
-      <p>
-        A HL MED acredita que saúde é coisa séria, e que cada detalhe faz diferença.
-        Por isso, trabalhamos diariamente para ser mais do que uma distribuidora:
-        buscamos ser uma parceira estratégica, comprometida com a evolução do setor
-        e com o cuidado que chega até o paciente.
-      </p>
-
-    </div>
+    </section>
   </main>
+
+  <!-- Sincroniza o tema com o <html> do index (fora do iframe) -->
+  <script>
+    (function(){
+      try{
+        const childHtml = document.documentElement;
+        const parentHtml = window.top?.document?.documentElement;
+
+        function applyFromParent(){
+          if(!parentHtml) return;
+          const dark  = parentHtml.classList.contains('theme-dark');
+          const light = parentHtml.classList.contains('theme-light');
+          childHtml.classList.remove('theme-dark','theme-light');
+          if(dark)  childHtml.classList.add('theme-dark');
+          if(light) childHtml.classList.add('theme-light');
+        }
+
+        applyFromParent();
+        if(parentHtml){
+          const mo = new MutationObserver(applyFromParent);
+          mo.observe(parentHtml, { attributes:true, attributeFilter:['class'] });
+        }
+      }catch(e){ /* cross-domain? ignora e fica no tema local */ }
+    })();
+  </script>
 </body>
 </html>

@@ -1,39 +1,443 @@
 <!doctype html>
 <html lang="pt-BR">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <link rel="stylesheet" href="assets/css/styles.css">
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
   <title>Contato — HLMED</title>
+
+  <style>
+    /* =========================
+       TEMA LOCAL (claro ↔ escuro) — sincroniza com o parent
+       ========================= */
+    :root{
+      /* fallback (claro) */
+      --brand:#c8142f;
+      --brand-50:#fff3f5;
+      --brand-100:#ffe6ea;
+      --brand-600:#a51127;
+
+      --ink:#23262d;          /* texto principal */
+      --muted-ink:#5f6470;    /* texto secundário */
+      --surface:#ffffff;      /* cartões/controles */
+      --page:#f6f7fb;         /* fundo da página */
+
+      --ok:#16a34a;
+      --warn:#ef4444;
+
+      --radius:16px;
+      --shadow:0 10px 28px rgba(0,0,0,.08);
+      --border-color: rgba(0,0,0,.06);
+      --gap:16px;
+
+      /* aliases usados no CSS */
+      --text: var(--ink);
+      --muted: var(--muted-ink);
+      --card: var(--surface);
+      --bg: var(--page);
+    }
+
+    html.theme-dark{
+      --ink:#e7e7ea;
+      --muted-ink:#b2b7c3;
+      --surface:#171a21;
+      --page:#0f1115;
+
+      --brand:#e23b51;
+      --brand-50:#2a1216;
+      --brand-100:#3a171e;
+      --brand-600:#ff5a6f;
+
+      --shadow:0 10px 28px rgba(0,0,0,.55);
+      --border-color: rgba(255,255,255,.10);
+    }
+
+    html.theme-light{
+      --ink:#23262d;
+      --muted-ink:#5f6470;
+      --surface:#ffffff;
+      --page:#f6f7fb;
+
+      --brand:#c8142f;
+      --brand-50:#fff3f5;
+      --brand-100:#ffe6ea;
+      --brand-600:#a51127;
+
+      --shadow:0 10px 28px rgba(0,0,0,.08);
+      --border-color: rgba(0,0,0,.06);
+    }
+
+    /* =========================
+       Base
+       ========================= */
+    *{box-sizing:border-box}
+    html,body{height:100%}
+    body{
+      margin:0;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Helvetica, Arial, "Apple Color Emoji","Segoe UI Emoji";
+      color:var(--text);
+      background:var(--bg);
+      -webkit-font-smoothing:antialiased;
+      -moz-osx-font-smoothing:grayscale;
+      line-height:1.6;
+    }
+
+    /* Cantos vermelhos suaves (ajustados para dark) */
+    body::before, body::after{
+      content:""; position:fixed; inset:0; pointer-events:none; z-index:-1;
+    }
+    body::before{
+      background:
+        radial-gradient(520px 320px at 0% 0%,
+          color-mix(in srgb, var(--brand) 18%, transparent) 0%,
+          color-mix(in srgb, var(--brand) 10%, transparent) 32%,
+          color-mix(in srgb, var(--brand) 6%, transparent) 58%,
+          transparent 75%);
+    }
+    body::after{
+      background:
+        radial-gradient(640px 360px at 100% 100%,
+          color-mix(in srgb, var(--brand) 18%, transparent) 0%,
+          color-mix(in srgb, var(--brand) 10%, transparent) 34%,
+          color-mix(in srgb, var(--brand) 6%, transparent) 56%,
+          transparent 78%);
+    }
+
+    /* ===== Wrapper compacto ===== */
+    .wrap{
+      max-width: 760px;
+      margin: 28px auto 40px;
+      padding: 0 16px;
+    }
+
+    .section-title{
+      display:flex; align-items:center; gap:12px;
+      width:fit-content;
+      font-size:24px; font-weight:800; letter-spacing:.2px;
+      margin: 0 0 14px;
+      padding:6px 10px;
+      border-radius:999px;
+      background: linear-gradient(180deg, color-mix(in srgb, var(--brand-50) 70%, transparent), var(--surface));
+      border: 1px solid color-mix(in srgb, var(--brand) 22%, transparent);
+      color: var(--text);
+    }
+    .section-title .dot{
+      width:10px; height:10px; border-radius:50%;
+      background: linear-gradient(180deg,var(--brand),var(--brand-600));
+      box-shadow:0 0 0 8px color-mix(in srgb, var(--brand) 22%, transparent);
+    }
+    .section-subtitle{
+      margin:0 0 16px; color:var(--muted); font-size:15px;
+      padding-left:4px; border-left:4px solid color-mix(in srgb, var(--brand) 28%, transparent);
+    }
+
+    /* ===== Cards empilhados ===== */
+    .stack{ display:flex; flex-direction:column; gap: var(--gap); }
+
+    .card{
+      background:var(--card);
+      border-radius:var(--radius);
+      box-shadow:var(--shadow);
+      border:1px solid var(--border-color);
+      padding: 16px 16px 14px;
+      position:relative;
+      display:flex; flex-direction:column;
+      overflow:hidden;
+      transition: transform .18s ease, box-shadow .18s ease;
+    }
+    .card:hover{
+      transform:translateY(-2px);
+      box-shadow:0 16px 40px color-mix(in srgb, #000 18%, transparent);
+    }
+
+    .card::before{
+      content:"";
+      position:absolute; left:0; right:0; top:0; height:6px;
+      background: linear-gradient(90deg, var(--brand), var(--brand-100));
+    }
+
+    .card-head{ display:flex; align-items:center; gap:10px; margin-bottom:8px; }
+    .card-ico{
+      width:32px; height:32px; border-radius:8px;
+      display:grid; place-items:center;
+      background: color-mix(in srgb, var(--brand-50) 65%, var(--surface));
+      border: 1px solid color-mix(in srgb, var(--brand) 22%, transparent);
+      color: var(--brand);
+      flex: 0 0 32px;
+      font-size:18px;
+    }
+    .card-title{ margin:0; font-size:17px; font-weight:800; color:var(--text) }
+
+    .card-body{
+      color: var(--muted);
+      font-size:15px;
+      line-height:1.5;
+      display:flex; flex-direction:column; gap:8px;
+    }
+
+    .chip{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:8px 10px;
+      border-radius:10px;
+      background: color-mix(in srgb, var(--surface) 75%, var(--bg));
+      border:1px solid var(--border-color);
+      color: color-mix(in srgb, var(--text) 85%, var(--muted));
+      width: fit-content;
+    }
+    .chip a{ color:var(--brand); text-decoration:none; font-weight:700 }
+    .chip a:hover{ text-decoration:underline }
+
+    .card-actions{ margin-top:10px; display:flex; gap:10px; flex-wrap:wrap; }
+    .btn{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:10px 14px; border-radius:10px; font-weight:800; font-size:14px;
+      text-decoration:none; border:2px solid transparent; cursor:pointer; user-select:none;
+      transition: transform .08s ease, filter .18s ease, background .18s ease;
+    }
+    .btn:active{ transform: translateY(1px) }
+
+    .btn--primary{ background: var(--brand); color:#fff; border-color: var(--brand-600); }
+    .btn--primary:hover{ filter:brightness(.98) }
+
+    .btn--outline{
+      background: var(--surface);
+      color: var(--brand);
+      border-color: var(--brand);
+    }
+    .btn--outline:hover{ background: color-mix(in srgb, var(--brand) 12%, transparent) }
+
+    .badge{
+      display:inline-flex; align-items:center; gap:8px;
+      padding:6px 10px; border-radius:999px;
+      font-size:12.5px; font-weight:800; width: fit-content;
+      border:1px solid var(--border-color);
+      background: color-mix(in srgb, var(--surface) 75%, var(--bg));
+      color: color-mix(in srgb, var(--text) 85%, var(--muted));
+    }
+    .badge--ok{ background:#0b3; color:#fff; border-color:#0a4; } /* reforçado no dark */
+    .badge--no{ background:#b11; color:#fff; border-color:#922; }
+
+    @media (max-width: 480px){
+      .btn{ width:100%; justify-content:center }
+      .card-actions{ gap:8px }
+    }
+  </style>
 </head>
+<body>
 
-<body class="embedded">
-  <main class="embed">
-    <div class="card">
-      <h3>Contato</h3>
+  <main class="wrap">
+    <h2 class="section-title"><span class="dot"></span>Contato</h2>
+    <p class="section-subtitle">Fale com a HLMED pelos canais abaixo.</p>
 
-      <ul class="list">
-        <li>
-          <img class="ic" src="assets/icons/phone.svg" alt="Telefone">
-          +55 (71) 3036‑8150</a>
-        </li>
+    <section class="stack">
+      <!-- ===== CARD: TELEFONE ===== -->
+      <article class="card" id="card-phone">
+        <header class="card-head">
+          <div class="card-ico" aria-hidden="true">📞</div>
+          <h3 class="card-title">Telefone</h3>
+        </header>
 
-        <li>
-          <img class="ic" src="assets/icons/mail.svg" alt="E-mail">
-          contato@teste.com.br • teste2@gmail.com
-        </li>
+        <div class="card-body">
+          <div class="chip">
+            <span>Número:</span>
+            <a href="tel:+557130368150" aria-label="Ligar para +55 (71) 3036-8150">+55 (71) 3036‑8150</a>
+          </div>
+          <small>Atendimento comercial e suporte.</small>
+        </div>
 
-        <li>
-          <img class="ic" src="assets/icons/clock.svg" alt="Horário">
-          Segunda a Sexta: 08h às 18h
-        </li>
+        <div class="card-actions">
+          <a class="btn btn--primary" href="tel:+557130368150" aria-label="Entrar em contato por telefone">
+            Entrar em contato
+          </a>
+          <!-- WhatsApp (OPCIONAL): substitua 5571XXXXXXXX e remova o comentário -->
+          <!-- <a class="btn btn--outline" href="https://wa.me/5571XXXXXXXX?text=Ol%C3%A1%2C%20gostaria%20de%20falar%20com%20a%20HLMED." target="_blank" rel="noopener">
+            WhatsApp
+          </a> -->
+        </div>
+      </article>
 
-      </ul>
+      <!-- ===== CARD: E-MAIL ===== -->
+      <article class="card" id="card-email">
+        <header class="card-head">
+          <div class="card-ico" aria-hidden="true">✉️</div>
+          <h3 class="card-title">E‑mail</h3>
+        </header>
 
-      <div class="actions">
-        <a class="btn btn--outline" href="tel:+557130368150">Ligar agora</a>
-      </div>
-    </div>
+        <div class="card-body">
+          <div class="chip">
+            <span>Principal:</span>
+            <a href="mailto:contato@teste.com.br?subject=Contato%20via%20site%20HLMED&body=Ol%C3%A1%2C%20equipe%20HLMED!%0D%0A%0D%0AMeu%20nome%3A%20%0D%0AAssunto%3A%20%0D%0ADetalhes%3A%20"
+               aria-label="Enviar e‑mail para contato@teste.com.br">
+              contato@teste.com.br
+            </a>
+          </div>
+          <div class="chip">
+            <span>Alternativo:</span>
+            <a href="mailto:teste2@gmail.com?subject=Contato%20via%20site%20HLMED"
+               aria-label="Enviar e‑mail para teste2@gmail.com">
+              teste2@gmail.com
+            </a>
+          </div>
+          <small>Responderemos o quanto antes.</small>
+        </div>
+
+        <div class="card-actions">
+          <a class="btn btn--primary"
+             href="mailto:contato@teste.com.br?subject=Contato%20via%20site%20HLMED&body=Ol%C3%A1%2C%20equipe%20HLMED!%0D%0A%0D%0AMeu%20nome%3A%20%0D%0AAssunto%3A%20%0D%0ADetalhes%3A%20"
+             aria-label="Enviar e‑mail para contato@teste.com.br">
+            Enviar e‑mail
+          </a>
+          <a class="btn btn--outline"
+             href="mailto:teste2@gmail.com?subject=Contato%20via%20site%20HLMED"
+             aria-label="Enviar e‑mail alternativo">
+            Alternativo
+          </a>
+        </div>
+      </article>
+
+      <!-- ===== CARD: HORÁRIO DE FUNCIONAMENTO ===== -->
+      <article class="card" id="hours-card">
+        <header class="card-head">
+          <div class="card-ico" aria-hidden="true">⏰</div>
+          <h3 class="card-title">Horário de funcionamento</h3>
+        </header>
+
+        <div class="card-body">
+          <div class="chip" aria-live="polite" aria-atomic="true">
+            <span>Seg a Sex:</span>
+            <strong>08:00 — 18:00</strong>
+          </div>
+          <div id="status-badge" class="badge">Verificando status…</div>
+          <small id="status-note" class="status-note"></small>
+        </div>
+
+        <div class="card-actions">
+          <button type="button" class="btn btn--primary" id="check-open-btn" aria-label="Verificar se estamos abertos agora">
+            Ver status agora
+          </button>
+          <button type="button" class="btn btn--outline" id="add-calendar-btn" aria-label="Adicionar lembrete de atendimento ao calendário">
+            Adicionar ao calendário
+          </button>
+        </div>
+      </article>
+    </section>
   </main>
+
+  <script>
+    // ===== Sincroniza o tema com o <html> do index (fora do iframe)
+    (function(){
+      try{
+        const childHtml  = document.documentElement;
+        const parentHtml = window.top?.document?.documentElement;
+        function applyFromParent(){
+          if(!parentHtml) return;
+          const dark  = parentHtml.classList.contains('theme-dark');
+          const light = parentHtml.classList.contains('theme-light');
+          childHtml.classList.remove('theme-dark','theme-light');
+          if(dark)  childHtml.classList.add('theme-dark');
+          if(light) childHtml.classList.add('theme-light');
+        }
+        applyFromParent();
+        if(parentHtml){
+          const mo = new MutationObserver(applyFromParent);
+          mo.observe(parentHtml, { attributes:true, attributeFilter:['class'] });
+        }
+      }catch(e){ /* ignore cross-domain */ }
+    })();
+
+    // ===== Lógica de horário (Aberto/Fechado) + ICS =====
+    (function(){
+      const config = { startHour: 8, endHour: 18, allowedDays: [1,2,3,4,5] }; // Seg..Sex
+      const badge = document.getElementById('status-badge');
+      const note  = document.getElementById('status-note');
+      const btn   = document.getElementById('check-open-btn');
+      const btnCal= document.getElementById('add-calendar-btn');
+
+      const pad2 = n => String(n).padStart(2,'0');
+      const fmt  = (h,m=0)=> `${pad2(h)}:${pad2(m)}`;
+
+      function isOpenAt(date){
+        const wd = date.getDay(); // 0=Dom..6=Sáb
+        const hour = date.getHours(), min  = date.getMinutes();
+        const w1to7 = (wd === 0) ? 7 : wd;
+        if(!config.allowedDays.includes(w1to7)) return false;
+        const afterOpen   = (hour > config.startHour) || (hour === config.startHour && min >= 0);
+        const beforeClose = (hour < config.endHour);
+        return afterOpen && beforeClose;
+      }
+      function nextOpeningFrom(date){
+        const wd = date.getDay(), hour = date.getHours();
+        if(config.allowedDays.includes((wd===0)?7:wd) && hour < config.startHour){
+          const d = new Date(date); d.setHours(config.startHour,0,0,0); return d;
+        }
+        const d = new Date(date);
+        for(let i=1;i<=7;i++){
+          d.setDate(d.getDate()+1);
+          const w = d.getDay();
+          const allowed = config.allowedDays.includes((w===0)?7:w);
+          if(allowed){ d.setHours(config.startHour,0,0,0); return d; }
+        }
+        return null;
+      }
+      function updateStatus(){
+        const now = new Date();
+        const open = isOpenAt(now);
+        if(open){
+          badge.className = 'badge badge--ok';
+          badge.textContent = 'Aberto agora';
+          const close = new Date(now); close.setHours(config.endHour,0,0,0);
+          const mins = Math.max(0, Math.round((close - now)/60000));
+          const h = Math.floor(mins/60), m = mins%60;
+          note.textContent = `Fechamos às ${fmt(config.endHour)} • Restante: ${h>0 ? h+'h ' : ''}${pad2(m)}min`;
+        }else{
+          badge.className = 'badge badge--no';
+          badge.textContent = 'Fechado agora';
+          const next = nextOpeningFrom(now);
+          if(next){
+            const opts = { weekday:'short', day:'2-digit', month:'2-digit' };
+            const when = next.toLocaleDateString(undefined, opts);
+            note.textContent = `Abriremos ${when} às ${fmt(config.startHour)}.`;
+          }else{
+            note.textContent = 'Consulte nossos canais para mais informações.';
+          }
+        }
+      }
+      btn.addEventListener('click', updateStatus);
+
+      btnCal.addEventListener('click', () => {
+        const now = new Date();
+        const start = nextOpeningFrom(now) || now;
+        const end   = new Date(start); end.setHours(config.endHour,0,0,0);
+
+        const toICS = (d) => {
+          const y = d.getFullYear();
+          const m = String(d.getMonth()+1).padStart(2,'0');
+          const da= String(d.getDate()).padStart(2,'0');
+          const h = String(d.getHours()).padStart(2,'0');
+          const mi= String(d.getMinutes()).padStart(2,'0');
+          const s = String(d.getSeconds()).padStart(2,'0');
+          return `${y}${m}${da}T${h}${mi}${s}`; // horário local
+        };
+        const ics = [
+          'BEGIN:VCALENDAR','VERSION:2.0','PRODID:-//HLMED//Horario Atendimento//PT-BR',
+          'BEGIN:VEVENT',
+          `DTSTART:${toICS(start)}`,
+          `DTEND:${toICS(end)}`,
+          'SUMMARY:Atendimento HLMED',
+          'DESCRIPTION:Horário de atendimento HLMED (Seg–Sex, 08:00–18:00).',
+          'END:VEVENT','END:VCALENDAR'
+        ].join('\r\n');
+
+        const blob = new Blob([ics], {type:'text/calendar;charset=utf-8'});
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'HLMED-atendimento.ics';
+        document.body.appendChild(a); a.click(); a.remove();
+        URL.revokeObjectURL(url);
+      });
+
+      updateStatus();
+      setInterval(updateStatus, 60*1000);
+    })();
+  </script>
 </body>
 </html>
